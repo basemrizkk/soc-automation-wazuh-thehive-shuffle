@@ -117,17 +117,6 @@ API keys are **not** stored in the exported workflows. Re-create the VirusTotal 
 |---|---|---|
 | ![](screenshots/06-shuffle/15-analyst-email-overview.png) | ![](screenshots/07-active-response/08-mimikatz-running-before-approval.png) | ![](screenshots/07-active-response/10-mimikatz-terminated-after-approval.png) |
 
-## Known limitations and hardening ideas
-
-This is a lab. For anything beyond that:
-
-- **Webhook link has no authentication.** Anyone holding the link can trigger the kill. Add a Shuffle auth header, a signed or expiring token, or a confirmation page.
-- **The response is hardcoded.** The agent ID (`001`) and the process name (`mimikatz.exe`) are fixed. Pass them from the alert instead.
-- **Wazuh API credentials are embedded in the workflow.** Move them to Shuffle authentication or a secrets store and use a least-privilege API user. TLS verification is off in the HTTP nodes and should be on.
-- **Azure NSG rules allow `Any` source** on 22, 443 and 55000. Restrict them to known IPs. TheHive is served over plain HTTP on port 9000.
-- **VirusTotal free tier:** 4 requests/min, 500/day, and not for commercial workflows.
-- **Next steps:** more detections (LSASS access, `sekurlsa` command lines), endpoint isolation, case auto-assignment, a confirmation step before kill.
-
 ## Credits
 
 - [Sysmon-Modular](https://github.com/olafhartong/sysmon-modular) by Olaf Hartong. `sysmonconfig.xml` is a modified build of it.
