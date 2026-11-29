@@ -43,7 +43,7 @@ Details: [`architecture/workflow-description.md`](architecture/workflow-descript
 ├── architecture/
 │   ├── architecture-diagram.png      # high-level view
 │   ├── data-flow-diagram.png         # numbered data flow (10 steps)
-│   ├── linkedin-flow-diagram.png/.svg # shareable flow diagram (1200x627)
+│   ├── workflow-description.svg # shareable flow diagram (1200x627)
 │   └── workflow-description.md       # step-by-step explanation of both workflows
 ├── docs/
 │   ├── 01-azure-setup.md
