@@ -1,50 +1,103 @@
+
 # SOC Automation: Detect → Enrich → Alert → Respond
 
-An end-to-end, cloud-hosted SOC automation lab. A Windows 10 endpoint sends Sysmon telemetry to **Wazuh**. A custom rule detects **Mimikatz** credential dumping. **Shuffle** (SOAR) enriches the file hash with **VirusTotal**, opens an alert in **TheHive**, and emails the analyst. The email carries a one-click response link. When the analyst approves, Shuffle calls the Wazuh API and an **Active Response** script kills the malicious process on the endpoint.
+An end-to-end SOC automation and incident response lab built around **Wazuh, Shuffle, TheHive, and VirusTotal**.
 
-![SOC Automation & Incident Response](architecture/architecture-diagram.png)
+This project demonstrates how security telemetry can be transformed into an actionable security incident, enriched with threat intelligence, reviewed by a human analyst, and handled through an automated response workflow.
 
-> **Lab only.** Mimikatz was run on an isolated lab VM that I own. All public IPs, webhook IDs, API keys, passwords and account details have been removed or replaced with placeholders (`<LIKE-THIS>`) in both the configs and the screenshots.
+A Windows 10 endpoint forwards Sysmon telemetry to Wazuh, where a custom detection rule identifies Mimikatz credential dumping activity. Shuffle orchestrates the response pipeline, enriches the file hash using VirusTotal, creates an incident in TheHive, and notifies the analyst by email.
+
+Once the analyst approves the response, Shuffle communicates with the Wazuh API to execute an Active Response command that terminates the malicious process on the affected endpoint.
+
+**The key principle: Automated detection and enrichment, with human-approved response.**
 
 ---
 
-## What it does
+## Architecture Overview
 
-1. **Collect.** The Wazuh agent on Windows 10 ships Sysmon events (`Microsoft-Windows-Sysmon/Operational`) to the Wazuh manager.
-2. **Detect.** Custom rule `100002` (level 15, MITRE **T1003**) matches Sysmon Event 1 where `originalFileName` is `mimikatz.exe`. It matches on PE metadata rather than the file name, so renaming the binary does not evade it.
-3. **Forward.** The Wazuh `shuffle` integration sends rule `100002` alerts to a Shuffle webhook.
-4. **Enrich.** Shuffle extracts the SHA-256 from the Sysmon `hashes` field and queries VirusTotal v3.
-5. **Case management.** Shuffle creates an alert in TheHive with host, process, user, parent process, command line, tags and observables.
-6. **Notify.** Shuffle emails the analyst a summary with a response link.
-7. **Respond.** When the analyst clicks the link, a second Shuffle workflow authenticates to the Wazuh API and sends an Active Response command (`!kill-process.cmd`) to the agent. The process is terminated.
+![SOC Automation Architecture](architecture/architecture-diagram.png)
 
-![Data flow](architecture/data-flow-diagram.png)
+## End-to-End Data Flow
 
-Details: [`architecture/workflow-description.md`](architecture/workflow-description.md)
+![SOC Automation Data Flow](architecture/data-flow-diagram.png)
 
-## Stack
+For a detailed explanation of both Shuffle workflows, see [Workflow Description](architecture/workflow-description.md).
 
-| Layer | Tool | Where it runs |
+---
+
+## Project Workflow
+
+| Stage | Component | Description |
 |---|---|---|
-| Endpoint | Windows 10 Pro + Sysmon (Sysmon-Modular based config) | Local VM |
-| SIEM / XDR | Wazuh 4.14 (manager, indexer, dashboard, Filebeat) | Azure VM, Ubuntu 24.04 |
-| Case management | TheHive 5.2.8 + Cassandra 4 (Docker Compose) | Azure VM, Ubuntu 24.04 |
-| SOAR | Shuffle (cloud, shuffler.io) | SaaS |
-| Threat intel | VirusTotal API v3 | SaaS |
-| Attack simulation | Mimikatz 2.2.0 | Windows 10 lab VM |
-| Cloud | Microsoft Azure (Spain Central) | 2 VMs + NSGs |
+| 01. Collect | Sysmon + Wazuh Agent | Collects Windows endpoint telemetry and forwards events to Wazuh. |
+| 02. Detect | Wazuh | Custom rule detects Mimikatz execution using PE metadata. |
+| 03. Forward | Wazuh Integration | Sends matching security alerts to a Shuffle webhook. |
+| 04. Enrich | Shuffle + VirusTotal | Extracts the SHA-256 hash and queries VirusTotal API v3. |
+| 05. Investigate | TheHive | Creates an incident containing host details, process information, and observables. |
+| 06. Notify | Shuffle | Sends the analyst an email containing incident details and an approval link. |
+| 07. Respond | Shuffle + Wazuh Active Response | Executes the process termination command after analyst approval. |
 
-## Repository structure
+## Detection Logic
 
+The detection mechanism uses a custom Wazuh rule:
+
+- **Rule ID:** `100002`
+- **Severity:** Level 15
+- **MITRE ATT&CK:** `T1003 – OS Credential Dumping`
+- **Event Source:** Sysmon Event ID 1 (Process Creation)
+- **Detection Field:** `win.eventdata.originalFileName`
+
+The rule matches the executable's PE metadata rather than relying only on its filename.
+
+This allows the detection to identify Mimikatz even if the executable has been renamed.
+
+### Custom Wazuh Rule
+
+```xml
+<rule id="100002" level="15">
+  <if_group>sysmon_event1</if_group>
+  <field name="win.eventdata.originalFileName" type="pcre2">(?i)mimikatz\.exe</field>
+  <description>Mimikatz Usage Detected</description>
+  <mitre>
+    <id>T1003</id>
+  </mitre>
+</rule>
 ```
+
+### MITRE ATT&CK Mapping
+
+| Technique ID | Technique Name | Tactic |
+|---|---|---|
+| T1003 | OS Credential Dumping | Credential Access |
+
+---
+
+## Technology Stack
+
+| Layer | Technology | Deployment |
+|---|---|---|
+| Endpoint | Windows 10 Pro + Sysmon | Local VMware VM |
+| SIEM / XDR | Wazuh 4.14 | Azure VM – Ubuntu 24.04 |
+| Case Management | TheHive 5.2.8 + Cassandra 4 | Azure VM – Docker Compose |
+| SOAR | Shuffle | Cloud SaaS |
+| Threat Intelligence | VirusTotal API v3 | Cloud SaaS |
+| Attack Simulation | Mimikatz 2.2.0 | Isolated Windows 10 VM |
+| Cloud Infrastructure | Microsoft Azure – Spain Central | Two VMs + Network Security Groups |
+
+---
+
+## Repository Structure
+
+```text
 .
 ├── README.md
 ├── LICENSE
 ├── architecture/
-│   ├── architecture-diagram.png      # high-level view
-│   ├── data-flow-diagram.png         # numbered data flow (10 steps)
-│   ├── workflow-description.svg # shareable flow diagram (1200x627)
-│   └── workflow-description.md       # step-by-step explanation of both workflows
+│   ├── architecture-diagram.png
+│   ├── data-flow-diagram.png
+│   ├── workflow-description.svg
+│   └── workflow-description.md
+│
 ├── docs/
 │   ├── 01-azure-setup.md
 │   ├── 02-wazuh-server.md
@@ -53,77 +106,122 @@ Details: [`architecture/workflow-description.md`](architecture/workflow-descript
 │   ├── 05-mimikatz-detection.md
 │   ├── 06-shuffle-workflow.md
 │   └── 07-active-response.md
+│
 ├── configs/
 │   ├── wazuh/
-│   │   ├── ossec.conf                 # manager config (logall + shuffle integration)
-│   │   ├── ossec-agent-windows.conf   # Windows agent config
-│   │   ├── local_rules.xml            # custom rule 100002
-│   │   └── active-response-windows/kill-process.cmd
-│   ├── sysmon/sysmonconfig.xml
-│   ├── thehive/docker-compose.yml
+│   │   ├── ossec.conf
+│   │   ├── ossec-agent-windows.conf
+│   │   ├── local_rules.xml
+│   │   └── active-response-windows/
+│   │       └── kill-process.cmd
+│   │
+│   ├── sysmon/
+│   │   └── sysmonconfig.xml
+│   │
+│   ├── thehive/
+│   │   └── docker-compose.yml
+│   │
 │   └── shuffle/
 │       ├── detection-enrichment-workflow.json
 │       └── analyst-approval-handler-workflow.json
-├── screenshots/                       # 01-azure … 07-active-response
+│
+├── screenshots/
+│   ├── 01-azure/
+│   ├── 02-wazuh/
+│   ├── 03-thehive/
+│   ├── 04-windows/
+│   ├── 05-detection/
+│   ├── 06-shuffle/
+│   └── 07-active-response/
+│
 └── .gitignore
 ```
 
-## Build it yourself
+---
 
-Follow the docs in order:
+## Screenshots & Implementation Evidence
 
-1. [Azure setup](docs/01-azure-setup.md): two Ubuntu VMs, NSG rules
-2. [Wazuh server](docs/02-wazuh-server.md): install, firewall, enable archives
-3. [TheHive with Docker](docs/03-thehive-docker.md): deploy, org and users, API key
-4. [Windows agent + Sysmon](docs/04-windows-agent-sysmon.md)
-5. [Mimikatz detection](docs/05-mimikatz-detection.md): custom rule, why archives matter
-6. [Shuffle workflow](docs/06-shuffle-workflow.md): enrichment, TheHive, email
-7. [Active Response](docs/07-active-response.md): analyst-approved process kill
+The following screenshots demonstrate the complete detection-to-response lifecycle.
 
-To reuse the configs, replace these placeholders:
+### 1. Detection & Threat Intelligence Enrichment
 
-| Placeholder | Meaning |
-|---|---|
-| `<WAZUH-MANAGER-PUBLIC-IP>` | Public IP of the Wazuh VM |
-| `<THEHIVE-PUBLIC-IP>` | Public IP of the TheHive VM |
-| `<YOUR-SHUFFLE-WEBHOOK-ID>` | ID of the Shuffle webhook that receives Wazuh alerts |
-| `analyst@example.com` | Analyst mailbox in the Shuffle email node |
-| `Basic <BASE64(wazuh-wui:PASSWORD)>` | Wazuh API credentials (see [docs/07](docs/07-active-response.md)) |
-
-API keys are **not** stored in the exported workflows. Re-create the VirusTotal and TheHive authentications inside Shuffle after importing.
-
-## Detection logic
-
-```xml
-<rule id="100002" level="15">
-  <if_group>sysmon_event1</if_group>
-  <field name="win.eventdata.originalFileName" type="pcre2">(?i)mimikatz\.exe</field>
-  <description>Mimikatz Usage Detected</description>
-  <mitre><id>T1003</id></mitre>
-</rule>
-```
-
-| MITRE ATT&CK | Technique |
-|---|---|
-| T1003 | OS Credential Dumping (Credential Access) |
-
-## Screenshots at a glance
-
-| Detection | Enrichment | Case in TheHive |
+| Wazuh Detection | VirusTotal Enrichment | TheHive Incident |
 |---|---|---|
-| ![](screenshots/05-detection/04-alert-mimikatz-usage-detected.png) | ![](screenshots/06-shuffle/08-virustotal-result-mimikatz.png) | ![](screenshots/03-thehive/10-alert-details-enriched.png) |
+| ![Wazuh Detection](screenshots/05-detection/04-alert-mimikatz-usage-detected.png) | ![VirusTotal Result](screenshots/06-shuffle/08-virustotal-result-mimikatz.png) | ![TheHive Incident](screenshots/03-thehive/10-alert-details-enriched.png) |
 
-| Analyst email | Before approval | After approval |
+### 2. Analyst Approval & Automated Response
+
+| Analyst Notification | Before Approval | After Approval |
 |---|---|---|
-| ![](screenshots/06-shuffle/15-analyst-email-overview.png) | ![](screenshots/07-active-response/08-mimikatz-running-before-approval.png) | ![](screenshots/07-active-response/10-mimikatz-terminated-after-approval.png) |
+| ![Analyst Email](screenshots/06-shuffle/15-analyst-email-overview.png) | ![Process Running](screenshots/07-active-response/08-mimikatz-running-before-approval.png) | ![Process Terminated](screenshots/07-active-response/10-mimikatz-terminated-after-approval.png) |
 
-## Credits
+---
 
-- [Sysmon-Modular](https://github.com/olafhartong/sysmon-modular) by Olaf Hartong. `sysmonconfig.xml` is a modified build of it.
-- [TheHive-docker](https://github.com/0xkr3pt0n/TheHive-docker) by 0xkr3pt0n. `docker-compose.yml` is derived from it.
-- [Mimikatz](https://github.com/gentilkiwi/mimikatz) by Benjamin Delpy, used only as a controlled test payload.
-- Wazuh, TheHive (StrangeBee), Shuffle and VirusTotal documentation.
+## Build It Yourself
+
+The project documentation is organized into seven implementation stages.
+
+| Step | Documentation | Description |
+|---|---|---|
+| 01 | [Azure Infrastructure Setup](docs/01-azure-setup.md) | Deploy two Ubuntu VMs and configure NSG rules. |
+| 02 | [Wazuh Server Deployment](docs/02-wazuh-server.md) | Install Wazuh, configure firewall rules, and enable archives. |
+| 03 | [TheHive Deployment](docs/03-thehive-docker.md) | Deploy TheHive using Docker Compose and configure organization, users, and API access. |
+| 04 | [Windows Agent & Sysmon](docs/04-windows-agent-sysmon.md) | Install and configure Sysmon and the Wazuh agent. |
+| 05 | [Mimikatz Detection](docs/05-mimikatz-detection.md) | Implement the custom detection rule and configure the required event archives. |
+| 06 | [Shuffle Automation](docs/06-shuffle-workflow.md) | Configure hash enrichment, TheHive integration, and analyst email notification. |
+| 07 | [Active Response](docs/07-active-response.md) | Implement analyst-approved process termination through the Wazuh API. |
+
+### Configuration & Credentials
+
+Before reusing the exported configurations, replace the following placeholders with your own environment values.
+
+| Placeholder | Description |
+|---|---|
+| `<WAZUH-MANAGER-PUBLIC-IP>` | Public IP address of the Wazuh VM. |
+| `<THEHIVE-PUBLIC-IP>` | Public IP address of the TheHive VM. |
+| `<YOUR-SHUFFLE-WEBHOOK-ID>` | Shuffle webhook ID used to receive Wazuh alerts. |
+| `analyst@example.com` | Analyst email address configured in Shuffle. |
+| `Basic <BASE64(wazuh-wui:PASSWORD)>` | Encoded Wazuh API credentials. |
+
+**Important:**
+
+- API keys and credentials are not included in the exported Shuffle workflows.
+- Recreate the VirusTotal and TheHive authentication configurations inside Shuffle after importing the workflows.
+- Never commit real API keys, passwords, webhook URLs, or sensitive infrastructure details to GitHub.
+
+Refer to [Active Response Documentation](docs/07-active-response.md) for Wazuh API authentication details.
+
+---
+
+## Security & Lab Disclaimer
+
+**This project was developed and tested in an isolated lab environment.**
+
+- Mimikatz was executed only on a Windows lab VM owned and controlled by me.
+- No production endpoints or third-party systems were targeted.
+- Public IP addresses, webhook identifiers, API keys, passwords, and account details have been removed or replaced with placeholders.
+- Configuration files and screenshots have been reviewed to avoid exposing sensitive information.
+
+This project is intended for educational purposes, SOC engineering practice, and controlled security testing.
+
+---
+
+## Credits & References
+
+This project builds upon several open-source tools and community resources:
+
+- [Sysmon-Modular](https://github.com/olafhartong/sysmon-modular) – By Olaf Hartong. The included `sysmonconfig.xml` is a modified version.
+- [TheHive Docker](https://github.com/0xkr3pt0n/TheHive-docker) – By 0xkr3pt0n. The included Docker Compose configuration is derived from this project.
+- [Mimikatz](https://github.com/gentilkiwi/mimikatz) – By Benjamin Delpy. Used exclusively as a controlled test payload.
+- [Wazuh Documentation](https://documentation.wazuh.com/)
+- [TheHive Documentation](https://docs.strangebee.com/)
+- [Shuffle Documentation](https://shuffler.io/docs)
+- [VirusTotal API Documentation](https://docs.virustotal.com/)
+
+---
 
 ## License
 
-MIT. See [`LICENSE`](LICENSE). Third-party files keep their original licenses (see Credits).
+This project is licensed under the [MIT License](LICENSE).
+
+Third-party components and derived configurations remain subject to their respective original licenses.
