@@ -115,7 +115,7 @@ API keys are **not** stored in the exported workflows. Re-create the VirusTotal 
 
 | Analyst email | Before approval | After approval |
 |---|---|---|
-| ![](screenshots/06-shuffle/15-analyst-email-overview.png) | ![](screenshots/08-active-response/09-mimikatz-running-before-approval.png) | ![](screenshots/10-active-response/11-mimikatz-terminated-after-approval.png) |
+| ![](screenshots/06-shuffle/15-analyst-email-overview.png) | ![](screenshots/07-active-response/08-mimikatz-running-before-approval.png) | ![](screenshots/07-active-response/10-mimikatz-terminated-after-approval.png) |
 
 ## Known limitations and hardening ideas
 
