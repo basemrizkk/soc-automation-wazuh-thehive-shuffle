@@ -113,7 +113,6 @@ This allows the detection to identify Mimikatz even if the executable has been r
 ├── architecture/
 │   ├── architecture-diagram.png
 │   ├── data-flow-diagram.png
-│   ├── workflow-description.svg
 │   └── workflow-description.md
 │
 ├── docs/
