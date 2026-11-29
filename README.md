@@ -17,6 +17,20 @@ Once the analyst approves the response, Shuffle communicates with the Wazuh API 
 
 ![SOC Automation Architecture](architecture/architecture-diagram.png)
 
+## Project Demo
+
+Watch the complete SOC automation workflow in action, from detecting Mimikatz execution to analyst-approved process termination.
+
+[**▶ Watch Full Demo (MP4)**](demo/SOC-Automation-Demo.mp4)
+
+The demonstration covers:
+
+- Mimikatz execution and Wazuh detection.
+- Automated hash enrichment using VirusTotal.
+- Incident creation in TheHive.
+- Analyst email notification and approval.
+- Wazuh Active Response terminating the malicious process.
+
 ## End-to-End Data Flow
 
 ![SOC Automation Data Flow](architecture/data-flow-diagram.png)
@@ -92,6 +106,10 @@ This allows the detection to identify Mimikatz even if the executable has been r
 .
 ├── README.md
 ├── LICENSE
+│
+├── demo/
+│   └── SOC-Automation-Demo.mp4
+│
 ├── architecture/
 │   ├── architecture-diagram.png
 │   ├── data-flow-diagram.png
