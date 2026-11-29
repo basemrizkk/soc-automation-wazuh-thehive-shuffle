@@ -1,0 +1,21 @@
+<!-- Local rules -->
+<!-- Custom detection rules for the SOC automation lab. -->
+
+<group name="local,sysmon,windows,">
+
+  <!--
+    Mimikatz detection.
+    Matches Sysmon Event ID 1 (Process Create) on the PE metadata field
+    originalFileName, so renaming the binary does not evade the rule.
+    Alerts with this rule are forwarded to Shuffle (see ossec.conf <integration>).
+  -->
+  <rule id="100002" level="15">
+    <if_group>sysmon_event1</if_group>
+    <field name="win.eventdata.originalFileName" type="pcre2">(?i)mimikatz\.exe</field>
+    <description>Mimikatz Usage Detected</description>
+    <mitre>
+      <id>T1003</id>
+    </mitre>
+  </rule>
+
+</group>

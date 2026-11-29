@@ -1,0 +1,34 @@
+services:
+  cassandra:
+    image: cassandra:4
+    container_name: cassandra
+    hostname: cassandra
+    environment:
+      - CASSANDRA_CLUSTER_NAME=thp
+    volumes:
+      - cassandra_data:/var/lib/cassandra
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "cqlsh", "-e", "describe keyspaces"]
+      interval: 30s
+      timeout: 10s
+      retries: 10
+
+  thehive:
+    image: strangebee/thehive:5.2.8-1
+    container_name: thehive
+    hostname: thehive
+    depends_on:
+      cassandra:
+        condition: service_healthy
+    ports:
+      - "9000:9000"
+    environment:
+      - TH_NO_CONFIG_CORTEX=true
+    command:
+      - --cql-hostnames
+      - cassandra
+    restart: unless-stopped
+
+volumes:
+  cassandra_data:
