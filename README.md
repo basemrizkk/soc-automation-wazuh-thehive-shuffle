@@ -111,11 +111,11 @@ API keys are **not** stored in the exported workflows. Re-create the VirusTotal 
 
 | Detection | Enrichment | Case in TheHive |
 |---|---|---|
-| ![](screenshots/05-detection/04-alert-mimikatz-usage-detected.png) | ![](screenshots/06-shuffle/08-virustotal-result-mimikatz.png) | ![](screenshots/03-thehive/13-alert-details-enriched.png) |
+| ![](screenshots/05-detection/04-alert-mimikatz-usage-detected.png) | ![](screenshots/06-shuffle/08-virustotal-result-mimikatz.png) | ![](screenshots/03-thehive/10-alert-details-enriched.png) |
 
 | Analyst email | Before approval | After approval |
 |---|---|---|
-| ![](screenshots/06-shuffle/15-analyst-email-overview.png) | ![](screenshots/07-active-response/09-mimikatz-running-before-approval.png) | ![](screenshots/07-active-response/11-mimikatz-terminated-after-approval.png) |
+| ![](screenshots/06-shuffle/15-analyst-email-overview.png) | ![](screenshots/08-active-response/09-mimikatz-running-before-approval.png) | ![](screenshots/10-active-response/11-mimikatz-terminated-after-approval.png) |
 
 ## Known limitations and hardening ideas
 
